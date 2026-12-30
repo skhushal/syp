@@ -41,8 +41,8 @@ typedef enum cmp_t {
 // err_t<...>
 typedef enum err_t : i32 {
   err_nil = 0,
+  err_args,
   err_alloc,
-  err_realloc,
 } err_t;
 
 #define STR(X) #X
