@@ -1,8 +1,10 @@
 #include "cli.h"
+#include "lib/str.h"
 
 typedef enum option_type {
   OPT_NONE = 0,
   OPT_GENERAL,
+  OPT_QUERY,
   OPT_PACKAGE,
   OPT_GROUP,
   OPT_REPOSITORY,
@@ -10,173 +12,208 @@ typedef enum option_type {
 } option_type;
 
 typedef struct option {
-  cstr command;
+  cstr short_command;
+  cstr long_command;
   cstr description;
   cstr argument;
   option_type type;
 } option;
 
-// querying is an experimental feature with sypql
 static const option options[] = {
+  // -------------------------------
+  // version
   {
-    .command = "-v, --version",
+    .short_command = "v",
+    .long_command = "version",
     .description = "Display version information and exit.",
     .type = OPT_GENERAL,
   },
+  // help
   {
-    .command = "-h, --help",
+    .short_command = "h",
+    .long_command = "help",
+    .argument = "[context]",
     .description = "Display help message and exit.",
     .type = OPT_GENERAL,
   },
-
+  // -------------------------------
+  // list
   {
-    .command = "-i, --install",
-    .description = "Install package(s).",
-    .argument = "<package...>",
-    .type = OPT_PACKAGE,
-  },
-  {
-    .command = "-r, --remove",
-    .description = "Remove package(s).",
-    .argument = "<package...>",
-    .type = OPT_PACKAGE,
-  },
-  {
-    .command = "-u, --upgrade",
-    .description = "Upgrade installed package(s).",
-    .argument = "[package...]",
-    .type = OPT_PACKAGE,
-  },
-  {
-    .command = "-l, --list",
+    .short_command = "l",
+    .long_command = "list",
     .description = "List installed packages.",
     .type = OPT_PACKAGE,
   },
+  // info
   {
-    .command = "-I, --info",
-    .description = "Display package(s) information.",
+    .short_command = "I",
+    .long_command = "info",
+    .description = "Display package information.",
     .argument = "<package...>",
     .type = OPT_PACKAGE,
   },
-
+  // install
   {
-    .command = "-c, --verify",
-    .description = "Verify installed package(s).",
+    .short_command = "i",
+    .long_command = "install",
+    .description = "Install packages.",
     .argument = "<package...>",
     .type = OPT_PACKAGE,
   },
-
-
+  // remove
   {
-    .command = "-gi, --group-install",
-    .description = "Install package group(s).",
-    .argument = "<group...>",
-    .type = OPT_GROUP,
+    .short_command = "r",
+    .long_command = "remove",
+    .description = "Remove packages.",
+    .argument = "<package...>",
+    .type = OPT_PACKAGE,
   },
+  // upgrade
   {
-    .command = "-gr, --group-remove",
-    .description = "Display group(s) information.",
-    .argument = "<group...>",
-    .type = OPT_GROUP,
+    .short_command = "u",
+    .long_command = "upgrade",
+    .description = "Upgrade installed packages.",
+    .argument = "[package...]",
+    .type = OPT_PACKAGE,
   },
+  // -------------------------------
+  // group list
   {
-    .command = "-gu, --group-upgrade",
-    .description = "Display group(s) information.",
-    .argument = "<group...>",
-    .type = OPT_GROUP,
-  },
-  {
-    .command = "-gl, --group-list",
-    .description = "Display group(s) information.",
-    .argument = "<group...>",
-    .type = OPT_GROUP,
-  },
-  {
-    .command = "-gI, --group-info",
+    .short_command = "gl",
+    .long_command = "group-list",
     .description = "List installed groups.",
     .type = OPT_GROUP,
   },
+  // group info
   {
-    .command = "-gq, --group-query",
-    .description = "Query installed group(s).",
-    .argument = "<query>",
+    .short_command = "gI",
+    .long_command = "group-info",
+    .description = "Display group information.",
+    .argument = "<group...>",
     .type = OPT_GROUP,
   },
-
-
+  // group install
   {
-    .command = "-ri, --repo-install",
-    .description = "Install package repository(s).",
-    .argument = "<repo_id...>",
-    .type = OPT_REPOSITORY,
-  },
-  {
-    .command = "-rr, --repo-remove",
-    .description = "Display group(s) information.",
+    .short_command = "gi",
+    .long_command = "group-install",
+    .description = "Install groups of packages.",
     .argument = "<group...>",
-    .type = OPT_REPOSITORY,
+    .type = OPT_GROUP,
   },
+  // group remove
   {
-    .command = "-ru, --repo-upgrade",
-    .description = "Display group(s) information.",
+    .short_command = "gr",
+    .long_command = "group-remove",
+    .description = "Remove package groups.",
     .argument = "<group...>",
+    .type = OPT_GROUP,
+  },
+  // group upgrade
+  {
+    .short_command = "gu",
+    .long_command = "group-upgrade",
+    .description = "Upgrade installed groups.",
+    .argument = "[group...]",
+    .type = OPT_GROUP,
+  },
+  // -------------------------------
+  // repo list
+  {
+    .short_command = "rl",
+    .long_command = "repo-list",
+    .description = "List configured repositories.",
     .type = OPT_REPOSITORY,
   },
+  // repo info
   {
-    .command = "-rl, --repo-list",
-    .description = "Display group(s) information.",
-    .argument = "<group...>",
-    .type = OPT_REPOSITORY,
-  },
-  {
-    .command = "-rI, --repo-info",
-    .description = "List installed groups.",
-    .type = OPT_REPOSITORY,
-  },
-  {
-    .command = "-rq, --repo-query",
-    .description = "Query installed group(s).",
-    .argument = "<query>",
-    .type = OPT_REPOSITORY,
-  },
-  {
-    .command = "-rs, --repo-sync",
-    .description = "Synchronize repository metadata.",
+    .short_command = "rI",
+    .long_command = "repo-info",
+    .description = "Display repository information.",
     .argument = "<repo...>",
     .type = OPT_REPOSITORY,
   },
-
-
-
-
-
-
-
-
-
+  // repo add
   {
-    .command = "-dq, --db-query",
-    .description = "Query local database.",
+    .short_command = "ri",
+    .long_command = "repo-add",
+    .description = "Add repositories.",
+    .argument = "<repo...>",
+    .type = OPT_REPOSITORY,
+  },
+  // repo remove
+  {
+    .short_command = "rr",
+    .long_command = "repo-remove",
+    .description = "Remove configured repositories.",
+    .argument = "<repo...>",
+    .type = OPT_REPOSITORY,
+  },
+  // repo update
+  {
+    .short_command = "ru",
+    .long_command = "repo-sync",
+    .description = "Synchronize repository metadata.",
+    .argument = "[repo...]",
+    .type = OPT_REPOSITORY,
+  },
+  // -------------------------------
+  // db check
+  {
+    .short_command = "dc",
+    .long_command = "db-check",
+    .description = "Check local database consistency.",
+    .type = OPT_LOCALDB,
+  },
+  // db rebuild
+  {
+    .short_command = "dr",
+    .long_command = "db-rebuild",
+    .description = "Rebuild local database indexes.",
+    .type = OPT_LOCALDB,
+  },
+  // -------------------------------
+  // query
+  {
+    .short_command = "q",
+    .long_command = "query",
+    .description = "Execute a syql query.",
     .argument = "<query>",
-    .type = OPT_LOCALDB,
+    .type = OPT_QUERY,
   },
+  // query group
   {
-    .command = "-dc, --db-check",
-    .description = "Check database consistency.",
-    .type = OPT_LOCALDB,
+    .short_command = "qg",
+    .long_command = "query-group",
+    .description = "Query package groups.",
+    .argument = "<query>",
+    .type = OPT_QUERY,
   },
+  // query repo
   {
-    .command = "-dr, --db-rebuild",
-    .description = "Rebuild derived indexes",
-    .type = OPT_LOCALDB,
+    .short_command = "qr",
+    .long_command = "query-repo",
+    .description = "Query repositories.",
+    .argument = "<query>",
+    .type = OPT_QUERY,
   },
+  // query db
+  {
+    .short_command = "qd",
+    .long_command = "query-db",
+    .description = "Query the local database.",
+    .argument = "<query>",
+    .type = OPT_QUERY,
+  },
+  // -------------------------------
+  // sentinel
   {0},
+  // -------------------------------
 };
 
-
-
-static const char* option_type_name(option_type type) {
+static const char* opt_type_name(option_type type) {
   switch(type) {
+  case OPT_NONE:
+    return "";
   case OPT_GENERAL:
     return "General";
   case OPT_PACKAGE:
@@ -187,33 +224,41 @@ static const char* option_type_name(option_type type) {
     return "Repositories";
   case OPT_LOCALDB:
       return "Local Database";
-  case OPT_NONE:
-    return "";
+  case OPT_QUERY:
+    return "Query";
   }
+  return "";
+}
+
+static void print_option(const option* opt) {
+  char command[64];
+
+  snprintf(command, sizeof(command),
+    "-%s, --%s",
+    opt->short_command,
+    opt->long_command);
+
+  printf("  %-28s %-18s %s\n",
+    command,
+    opt->argument ? opt->argument : "",
+    opt->description);
 }
 
 static void print_help(void) {
-  printf("Usage: syp <command> [arguments]\n");
+  printf("Usage: syp <command> [argument...]\n");
 
   option_type current_type = OPT_NONE;
 
-  for(const option* curr = options; curr->command; ++curr) {
+  for(const option* curr = options; curr->short_command; ++curr) {
     if(curr->type != current_type) {
       current_type = curr->type;
 
-      const char* name = option_type_name(current_type);
+      const char* name = opt_type_name(current_type);
       if(name) printf("\n%s:\n", name);
     }
-
-    printf("  %-25s", curr->command);
-
-    if(curr->argument) printf(" %-18s", curr->argument);
-    else printf(" %-18s", "");
-
-    if(curr->description) printf(" %s", curr->description);
-
-    printf("\n");
+    print_option(curr);
   }
+  puts("");
 }
 
 err_t cli(i32 argc, cstr* argv, arg_t* args) {
@@ -222,8 +267,6 @@ err_t cli(i32 argc, cstr* argv, arg_t* args) {
     return err_args;
   }
 
-  err_t err = err_nil;
-  (void)err;
   for(i32 i = 1; i < argc; ++i) {
     cstr arg = argv[i];
     if(cstr_equals(arg, "-v") || cstr_equals(arg, "--version")) {
@@ -233,6 +276,11 @@ err_t cli(i32 argc, cstr* argv, arg_t* args) {
     }
     if(cstr_equals(arg, "-h") || cstr_equals(arg, "--help")) {
       args->help = true;
+      print_help();
+      return err_nil;
+    }
+    if(cstr_equals(arg, "-l") || cstr_equals(arg, "--list")) {
+      args->list = true;
       print_help();
       return err_nil;
     }
