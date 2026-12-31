@@ -7,13 +7,13 @@ void cstr_map(char* s, char (*f)(char)) {
     s++;
   }
 }
-usize cstr_len(cstr s) {
+usize cstr_len(const char* s) {
   if(!s) return 0;
-  cstr tmp = s;
+  const char* tmp = s;
   while(*tmp++);
   return (usize)(tmp - s - 1);
 }
-cmp_t cstr_compare(cstr s1, cstr s2) {
+cmp_t cstr_compare(const char* s1, const char* s2) {
   if(!s1 && !s2) return cmp_eq;
   if(!s1) return cmp_lt;
   if(!s2) return cmp_gt;
@@ -25,7 +25,7 @@ cmp_t cstr_compare(cstr s1, cstr s2) {
   }
   return *s1 < *s2 ? cmp_lt : *s1 > *s2 ? cmp_gt : cmp_eq;
 }
-bool cstr_equals(cstr s1, cstr s2) {
+bool cstr_equals(const char* s1, const char* s2) {
   if(!s1 || !s2) return s1 == s2;
   while(*s1 == *s2) {
     if(*s1 == '\0') return true;
@@ -34,7 +34,7 @@ bool cstr_equals(cstr s1, cstr s2) {
   }
   return false;
 }
-bool cstr_starts_with(cstr s1, cstr s2) {
+bool cstr_starts_with(const char* s1, const char* s2) {
   if(!s1 || !s2) return false;
   if(*s2 == '\0') return true;
 
@@ -44,7 +44,7 @@ bool cstr_starts_with(cstr s1, cstr s2) {
   }
   return *s2 == '\0';
 }
-bool cstr_ends_with(cstr s1, cstr s2) {
+bool cstr_ends_with(const char* s1, const char* s2) {
   if(!s1 || !s2) return false;
   usize len_s1 = cstr_len(s1);
   usize len_s2 = cstr_len(s2);
@@ -57,7 +57,7 @@ bool cstr_ends_with(cstr s1, cstr s2) {
   }
   return *s1 == *s2;
 }
-bool cstr_contains(cstr s1, cstr s2) {
+bool cstr_contains(const char* s1, const char* s2) {
   if(!s1 || !s2) return false;
   usize len_s1 = cstr_len(s1);
   usize len_s2 = cstr_len(s2);
@@ -73,38 +73,38 @@ bool cstr_contains(cstr s1, cstr s2) {
   return false;
 }
 
-bool cstr_if_any(cstr s1, cstr* s_arr, bool (*checker)(cstr, cstr)) {
+bool cstr_if_any(const char* s1, const char** s_arr, bool (*checker)(const char*, const char*)) {
   if(!s1 || !s_arr || !checker) return false;
-  for(cstr* curr = s_arr; *curr != NULL; curr++) {
+  for(const char** curr = s_arr; *curr != NULL; curr++) {
     if(checker(s1, *curr)) { return true; }
   }
   return false;
 }
-bool cstr_if_all(cstr s1, cstr* s_arr, bool (*checker)(cstr, cstr)) {
+bool cstr_if_all(const char* s1, const char** s_arr, bool (*checker)(const char*, const char*)) {
   if(!s1 || !s_arr || !checker) return false;
-  for(cstr* curr = s_arr; *curr; curr++) {
+  for(const char** curr = s_arr; *curr; curr++) {
     if(!checker(s1, *curr)) { return false; }
   }
   return true;
 }
-cstr cstr_find_any(cstr s1, cstr* s_arr, bool (*checker)(cstr, cstr)) {
+const char* cstr_find_any(const char* s1, const char** s_arr, bool (*checker)(const char*, const char*)) {
   if(!s1 || !s_arr || !checker) return NULL;
 
-  for(cstr* curr = s_arr; *curr; curr++) {
+  for(const char** curr = s_arr; *curr; curr++) {
     if(checker(s1, *curr)) { return *curr; }
   }
 
   return NULL;
 }
 
-void str_map(str s, u8 (*f)(u8)) {
+void str_map(str_t s, u8 (*f)(u8)) {
   if(!s.data || !f) return;
   while(s.len--) {
     *s.data = f(*s.data);
     s.data++;
   }
 }
-cmp_t str_compare(strv s1, strv s2) {
+cmp_t str_compare(strv_t s1, strv_t s2) {
   usize min_len = s1.len < s2.len ? s1.len : s2.len;
   if(min_len > 0) {
     if(!s1.data && !s2.data) return cmp_eq;
@@ -118,7 +118,7 @@ cmp_t str_compare(strv s1, strv s2) {
   }
   return s1.len < s2.len ? cmp_lt : s1.len > s2.len ? cmp_gt : cmp_eq;
 }
-bool str_equals(strv s1, strv s2) {
+bool str_equals(strv_t s1, strv_t s2) {
   if(s1.len != s2.len) return false;
   if(s1.len == 0) return true;
   if(!s1.data || !s2.data) return false;
@@ -127,7 +127,7 @@ bool str_equals(strv s1, strv s2) {
   }
   return true;
 }
-bool str_starts_with(strv s1, strv s2) {
+bool str_starts_with(strv_t s1, strv_t s2) {
   if(s2.len > s1.len) return false;
   if(s2.len == 0) return (s1.len == 0 || s1.data != NULL);
   if(!s1.data || !s2.data) return false;
@@ -136,7 +136,7 @@ bool str_starts_with(strv s1, strv s2) {
   }
   return true;
 }
-bool str_ends_with(strv s1, strv s2) {
+bool str_ends_with(strv_t s1, strv_t s2) {
   if(s2.len > s1.len) return false;
   if(s2.len == 0) return (s1.len == 0 || s1.data != NULL);
   if(!s1.data || !s2.data) return false;
@@ -146,7 +146,7 @@ bool str_ends_with(strv s1, strv s2) {
   }
   return true;
 }
-bool str_contains(strv s1, strv s2) {
+bool str_contains(strv_t s1, strv_t s2) {
   if(s2.len > s1.len) return false;
   if(s2.len == 0) return (s1.len == 0 || s1.data != NULL);
   if(!s1.data || !s2.data) return false;

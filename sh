@@ -140,7 +140,9 @@ build(){
     -Wunsafe-buffer-usage
   "
 
-  LDFLAGS=""
+  LDFLAGS="
+    -fuse-ld=lld
+  "
 
   if [ "$(uname)" = "Linux" ]; then
       LDFLAGS="
@@ -148,6 +150,7 @@ build(){
         -Wl,-z,relro
         -Wl,-z,now
         -Wl,-z,noexecstack
+        -Wl,--gc-sections
       "
   fi
 
@@ -171,6 +174,8 @@ build(){
     -U_FORTIFY_SOURCE
     -D_FORTIFY_SOURCE=3
     -DNDEBUG
+    -ffunction-sections
+    -fdata-sections
     -march=native
     -mtune=native
   "
@@ -202,9 +207,10 @@ build(){
   LDLIBS=""
 
   SRC="
-    src/lib/str.c
+    lib/str.c
     src/cli.c
     src/main.c
+    src/query.c
   "
 
   GIT_HASH=$(git diff --quiet && git diff --cached --quiet && git rev-parse --short HEAD || echo "localbuild")

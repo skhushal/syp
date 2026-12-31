@@ -1,6 +1,6 @@
 #include "cli.h"
 #include "def.h"
-#include "lib/str.h"
+#include "query.h"
 
 typedef enum task_t : u8 {
   task_invalid = 0,
@@ -61,128 +61,30 @@ typedef enum optiontype_t : u8 {
 } optiontype_t;
 
 typedef struct option_t {
-  cstr short_command;
-  cstr long_command;
-  cstr description;
-  cstr argument;
+  const char* short_name;
+  const char* long_name;
+  const char* description;
+  const char* argument;
 
-  optiontype_t type;
-
-  union {
-    domain_t domain;
-    task_t task;
-    cmd_t command;
-  } value;
+  u8 type;
+  u8 value;
 } option_t;
 
 static const option_t options[] = {
-    // Global
-    {
-        .short_command = "v",
-        .long_command = "version",
-        .description = "Display version information and exit.",
-        .type = optiontype_global,
-        .value.command = cmd_version,
-    },
-    {
-        .short_command = "h",
-        .long_command = "help",
-        .argument = "[context]",
-        .description = "Display help message and exit.",
-        .type = optiontype_global,
-        .value.command = cmd_help,
-    },
-
-    // Domains
-    {
-        .short_command = "G",
-        .long_command = "group",
-        .description = "Select package group operations.",
-        .type = optiontype_domain,
-        .value.domain = domain_group,
-    },
-    {
-        .short_command = "R",
-        .long_command = "repo",
-        .description = "Select repository operations.",
-        .type = optiontype_domain,
-        .value.domain = domain_repo,
-    },
-
-    // Tasks
-    {
-        .short_command = "l",
-        .long_command = "list",
-        .description = "List entries.",
-        .type = optiontype_task,
-        .value.task = task_list,
-    },
-    {
-        .short_command = "s",
-        .long_command = "show",
-        .argument = "<name...>",
-        .description = "Display entry information.",
-        .type = optiontype_task,
-        .value.task = task_show,
-    },
-    {
-        .short_command = "i",
-        .long_command = "install",
-        .argument = "<name...>",
-        .description = "Install entries.",
-        .type = optiontype_task,
-        .value.task = task_install,
-    },
-    {
-        .short_command = "r",
-        .long_command = "remove",
-        .argument = "<name...>",
-        .description = "Remove entries.",
-        .type = optiontype_task,
-        .value.task = task_remove,
-    },
-    {
-        .short_command = "u",
-        .long_command = "upgrade",
-        .argument = "[name...]",
-        .description = "Upgrade installed entries.",
-        .type = optiontype_task,
-        .value.task = task_upgrade,
-    },
-    {
-        .short_command = "c",
-        .long_command = "check",
-        .argument = "<name...>",
-        .description = "Check entries.",
-        .type = optiontype_task,
-        .value.task = task_check,
-    },
-
-    // Query
-    {
-        .short_command = "q",
-        .long_command = "query",
-        .argument = "<query>",
-        .description = "Execute a SyQL query.",
-        .type = optiontype_query,
-        .value.command = cmd_query,
-    },
-
-    // Local Database
-    {
-        .long_command = "db-check",
-        .description = "Check the local database for consistency.",
-        .type = optiontype_database,
-        .value.command = cmd_db_check,
-    },
-    {
-        .long_command = "db-rebuild",
-        .description = "Rebuild the local database indexes.",
-        .type = optiontype_database,
-        .value.command = cmd_db_rebuild,
-    },
-    {0},
-};
+    {"v", "version", "Display version information and exit.", NULL, optiontype_global, cmd_version},
+    {"h", "help", "Display help message and exit.", "[context]", optiontype_global, cmd_help},
+    {"G", "group", "Select package group operations.", NULL, optiontype_domain, domain_group},
+    {"R", "repo", "Select repository operations.", NULL, optiontype_domain, domain_repo},
+    {"l", "list", "List entries.", NULL, optiontype_task, task_list},
+    {"s", "show", "Display entry information.", "<name...>", optiontype_task, task_show},
+    {"i", "install", "Install entries.", "<name...>", optiontype_task, task_install},
+    {"r", "remove", "Remove entries.", "<name...>", optiontype_task, task_remove},
+    {"u", "upgrade", "Upgrade installed entries.", "[name...]", optiontype_task, task_upgrade},
+    {"c", "check", "Check entries.", "<name...>", optiontype_task, task_check},
+    {"q", "query", "Execute a SyQL query.", "<query>", optiontype_query, cmd_query},
+    {NULL, "db-check", "Check the local database for consistency.", NULL, optiontype_database, cmd_db_check},
+    {NULL, "db-rebuild", "Rebuild the local database indexes.", NULL, optiontype_database, cmd_db_rebuild},
+    {0}};
 
 static const char* optiontype_name(optiontype_t type) {
   switch(type) {
@@ -197,16 +99,22 @@ static const char* optiontype_name(optiontype_t type) {
   return NULL;
 }
 
-static void print_option(const option_t* opt) {
-  char command[64];
-
-  if(opt->short_command) {
-    snprintf(command, sizeof(command), "-%s, --%s", opt->short_command, opt->long_command);
+static void print_option(const option_t* opt) { // clang-format off
+  if(opt->short_name) {
+    printf("  -%s, --%-24s %-18s %s\n",
+      opt->short_name,
+      opt->long_name,
+      opt->argument ? opt->argument : "",
+      opt->description
+    );
   } else {
-    snprintf(command, sizeof(command), "--%s", opt->long_command);
+    printf("      --%-24s %-18s %s\n",
+      opt->long_name,
+      opt->argument ? opt->argument : "",
+      opt->description
+    );
   }
-
-  printf("  %-28s %-18s %s\n", command, opt->argument ? opt->argument : "", opt->description);
+  // clang-format on
 }
 
 static void print_version(void) { // clang-format off
@@ -245,36 +153,71 @@ static void print_help(void) {
   printf("Usage: syp [domain] <operation> [arguments...]\n");
   optiontype_t current = optiontype_invalid;
 
-  for(const option_t* opt = options; opt->long_command; ++opt) {
-    if(opt->type != current) {
-      current = opt->type;
+  const option_t* opt = options;
 
+  while(opt->long_name) {    if(opt->type != current) {
+      current = opt->type;
       const char* name = optiontype_name(current);
-      if(name) { printf("\n%s:\n", name); }
+      if(name) printf("\n%s:\n", name);
     }
 
     print_option(opt);
+    ++opt;
   }
 }
-
-err_t cli(i32 argc, cstr* argv, arg_t* args) {
-  for(i32 i = 1; i < argc; i++) {
-    cstr current = argv[i];
-    if(cstr_if_any(current, (cstr[]){"-h", "--help", NULL}, cstr_equals)) {
-      args->help = true;
-      // puts("");
-      print_help();
-      puts("");
-      return err_nil;
+static bool handle_global(
+    const char* current,
+    i32* index,
+    i32 argc,
+    const char** argv,
+    arg_t* args,
+    err_t* result
+) {
+    if(current[0] == '-') {
+        ++current;
+        if(*current == '-') ++current;
     }
-    if(cstr_if_any(current, (cstr[]){"-v", "--version", NULL}, cstr_equals)) {
-      args->version = true;
-      puts("");
-      print_version();
-      puts("");
-      return err_nil;
-    }
-  }
 
-  return err_nil;
+    if(cstr_equals(current, "version") ||
+       cstr_equals(current, "v")) {
+        args->version = true;
+        print_version();
+        *result = err_nil;
+        return true;
+    }
+
+    if(cstr_equals(current, "help") ||
+       cstr_equals(current, "h")) {
+        args->help = true;
+        print_help();
+        *result = err_nil;
+        return true;
+    }
+
+    if(cstr_equals(current, "query") ||
+       cstr_equals(current, "q")) {
+        args->query = true;
+
+        if(++(*index) >= argc) {
+            *result = err_args;
+            return true;
+        }
+
+        *result = query(argv[*index]);
+        return true;
+    }
+
+    return false;
+}
+
+err_t cli(i32 argc, const char** argv, arg_t* args) {
+    err_t result;
+
+    for(i32 i = 1; i < argc; ++i) {
+        if(handle_global(argv[i], &i, argc, argv, args, &result)) {
+            return result;
+        }
+    }
+
+    return err_nil;
 }
