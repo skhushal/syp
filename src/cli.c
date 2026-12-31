@@ -258,16 +258,16 @@ static void print_help(void) {
 }
 
 err_t cli(i32 argc, cstr* argv, arg_t* args) {
-  for (i32 i = 1; i < argc; i++) {
+  for(i32 i = 1; i < argc; i++) {
     cstr current = argv[i];
-    if(cstr_if_any(current, (cstr[]){"-h","--help", NULL}, cstr_equals)){
+    if(cstr_if_any(current, (cstr[]){"-h", "--help", NULL}, cstr_equals)) {
       args->help = true;
       // puts("");
       print_help();
       puts("");
       return err_nil;
     }
-    if(cstr_if_any(current, (cstr[]){"-v","--version", NULL}, cstr_equals)){
+    if(cstr_if_any(current, (cstr[]){"-v", "--version", NULL}, cstr_equals)) {
       args->version = true;
       puts("");
       print_version();
