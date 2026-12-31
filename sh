@@ -30,6 +30,8 @@ cat << 'EOF' > .clang-format
   PointerAlignment: Left,
   AlignOperands: AlignAfterOperator,
   MaxEmptyLinesToKeep: 1,
+  IndentCaseLabels: true,
+  AllowShortCaseLabelsOnASingleLine: true,
   AllowShortLoopsOnASingleLine: true,
   AllowShortIfStatementsOnASingleLine: AllIfsAndElse,
   AllowShortBlocksOnASingleLine: Always,
@@ -206,13 +208,12 @@ build(){
   "
 
   GIT_HASH=$(git diff --quiet && git diff --cached --quiet && git rev-parse --short HEAD || echo "localbuild")
-  BUILD_DATE=$(date -I)
+  BUILD_DATE=$(date +%s%3N)
 
   # shellcheck disable=SC2086
   "$CC" \
     $CFLAGS \
-    -DSYP_BUILD_HASH="\"$GIT_HASH\"" \
-    -DSYP_BUILD_DATE="\"$BUILD_DATE\"" \
+    -DSYP_BUILD_HASH="\"${GIT_HASH}.${BUILD_DATE}\"" \
     $WARNINGS \
     $mode_cflags \
     $SRC \

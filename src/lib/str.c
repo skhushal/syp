@@ -73,6 +73,30 @@ bool cstr_contains(cstr s1, cstr s2) {
   return false;
 }
 
+bool cstr_if_any(cstr s1, cstr* s_arr, bool (*checker)(cstr, cstr)) {
+  if(!s1 || !s_arr || !checker) return false;
+  for(cstr* curr = s_arr; *curr != NULL; curr++) {
+    if(checker(s1, *curr)) { return true; }
+  }
+  return false;
+}
+bool cstr_if_all(cstr s1, cstr* s_arr, bool (*checker)(cstr, cstr)) {
+  if(!s1 || !s_arr || !checker) return false;
+  for(cstr* curr = s_arr; *curr; curr++) {
+    if(!checker(s1, *curr)) { return false; }
+  }
+  return true;
+}
+cstr cstr_find_any(cstr s1, cstr* s_arr, bool (*checker)(cstr, cstr)) {
+  if(!s1 || !s_arr || !checker) return NULL;
+
+  for(cstr* curr = s_arr; *curr; curr++) {
+    if(checker(s1, *curr)) { return *curr; }
+  }
+
+  return NULL;
+}
+
 void str_map(str s, u8 (*f)(u8)) {
   if(!s.data || !f) return;
   while(s.len--) {

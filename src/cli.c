@@ -1,287 +1,277 @@
 #include "cli.h"
+#include "def.h"
 #include "lib/str.h"
 
-typedef enum option_type {
-  OPT_NONE = 0,
-  OPT_GENERAL,
-  OPT_QUERY,
-  OPT_PACKAGE,
-  OPT_GROUP,
-  OPT_REPOSITORY,
-  OPT_LOCALDB,
-} option_type;
+typedef enum task_t : u8 {
+  task_invalid = 0,
+  task_list,
+  task_show,
+  task_install,
+  task_remove,
+  task_upgrade,
+  task_check,
+} task_t;
 
-typedef struct option {
+typedef enum domain_t : u8 {
+  domain_invalid = 0,
+  domain_package,
+  domain_group,
+  domain_repo,
+} domain_t;
+
+typedef enum cmd_t : u8 {
+  cmd_invalid = 0,
+
+  cmd_package_list,
+  cmd_package_show,
+  cmd_package_install,
+  cmd_package_remove,
+  cmd_package_upgrade,
+  cmd_package_check,
+
+  cmd_group_list,
+  cmd_group_show,
+  cmd_group_install,
+  cmd_group_remove,
+  cmd_group_upgrade,
+  cmd_group_check,
+
+  cmd_repo_list,
+  cmd_repo_show,
+  cmd_repo_install,
+  cmd_repo_remove,
+  cmd_repo_upgrade,
+  cmd_repo_check,
+
+  cmd_db_check,
+  cmd_db_rebuild,
+
+  cmd_query,
+  cmd_help,
+  cmd_version
+} cmd_t;
+
+typedef enum optiontype_t : u8 {
+  optiontype_invalid = 0,
+  optiontype_global,
+  optiontype_domain,
+  optiontype_task,
+  optiontype_query,
+  optiontype_database,
+} optiontype_t;
+
+typedef struct option_t {
   cstr short_command;
   cstr long_command;
   cstr description;
   cstr argument;
-  option_type type;
-} option;
 
-static const option options[] = {
-  // -------------------------------
-  // version
-  {
-    .short_command = "v",
-    .long_command = "version",
-    .description = "Display version information and exit.",
-    .type = OPT_GENERAL,
-  },
-  // help
-  {
-    .short_command = "h",
-    .long_command = "help",
-    .argument = "[context]",
-    .description = "Display help message and exit.",
-    .type = OPT_GENERAL,
-  },
-  // -------------------------------
-  // list
-  {
-    .short_command = "l",
-    .long_command = "list",
-    .description = "List installed packages.",
-    .type = OPT_PACKAGE,
-  },
-  // info
-  {
-    .short_command = "I",
-    .long_command = "info",
-    .description = "Display package information.",
-    .argument = "<package...>",
-    .type = OPT_PACKAGE,
-  },
-  // install
-  {
-    .short_command = "i",
-    .long_command = "install",
-    .description = "Install packages.",
-    .argument = "<package...>",
-    .type = OPT_PACKAGE,
-  },
-  // remove
-  {
-    .short_command = "r",
-    .long_command = "remove",
-    .description = "Remove packages.",
-    .argument = "<package...>",
-    .type = OPT_PACKAGE,
-  },
-  // upgrade
-  {
-    .short_command = "u",
-    .long_command = "upgrade",
-    .description = "Upgrade installed packages.",
-    .argument = "[package...]",
-    .type = OPT_PACKAGE,
-  },
-  // -------------------------------
-  // group list
-  {
-    .short_command = "gl",
-    .long_command = "group-list",
-    .description = "List installed groups.",
-    .type = OPT_GROUP,
-  },
-  // group info
-  {
-    .short_command = "gI",
-    .long_command = "group-info",
-    .description = "Display group information.",
-    .argument = "<group...>",
-    .type = OPT_GROUP,
-  },
-  // group install
-  {
-    .short_command = "gi",
-    .long_command = "group-install",
-    .description = "Install groups of packages.",
-    .argument = "<group...>",
-    .type = OPT_GROUP,
-  },
-  // group remove
-  {
-    .short_command = "gr",
-    .long_command = "group-remove",
-    .description = "Remove package groups.",
-    .argument = "<group...>",
-    .type = OPT_GROUP,
-  },
-  // group upgrade
-  {
-    .short_command = "gu",
-    .long_command = "group-upgrade",
-    .description = "Upgrade installed groups.",
-    .argument = "[group...]",
-    .type = OPT_GROUP,
-  },
-  // -------------------------------
-  // repo list
-  {
-    .short_command = "rl",
-    .long_command = "repo-list",
-    .description = "List configured repositories.",
-    .type = OPT_REPOSITORY,
-  },
-  // repo info
-  {
-    .short_command = "rI",
-    .long_command = "repo-info",
-    .description = "Display repository information.",
-    .argument = "<repo...>",
-    .type = OPT_REPOSITORY,
-  },
-  // repo add
-  {
-    .short_command = "ri",
-    .long_command = "repo-add",
-    .description = "Add repositories.",
-    .argument = "<repo...>",
-    .type = OPT_REPOSITORY,
-  },
-  // repo remove
-  {
-    .short_command = "rr",
-    .long_command = "repo-remove",
-    .description = "Remove configured repositories.",
-    .argument = "<repo...>",
-    .type = OPT_REPOSITORY,
-  },
-  // repo update
-  {
-    .short_command = "ru",
-    .long_command = "repo-sync",
-    .description = "Synchronize repository metadata.",
-    .argument = "[repo...]",
-    .type = OPT_REPOSITORY,
-  },
-  // -------------------------------
-  // db check
-  {
-    .short_command = "dc",
-    .long_command = "db-check",
-    .description = "Check local database consistency.",
-    .type = OPT_LOCALDB,
-  },
-  // db rebuild
-  {
-    .short_command = "dr",
-    .long_command = "db-rebuild",
-    .description = "Rebuild local database indexes.",
-    .type = OPT_LOCALDB,
-  },
-  // -------------------------------
-  // query
-  {
-    .short_command = "q",
-    .long_command = "query",
-    .description = "Execute a syql query.",
-    .argument = "<query>",
-    .type = OPT_QUERY,
-  },
-  // query group
-  {
-    .short_command = "qg",
-    .long_command = "query-group",
-    .description = "Query package groups.",
-    .argument = "<query>",
-    .type = OPT_QUERY,
-  },
-  // query repo
-  {
-    .short_command = "qr",
-    .long_command = "query-repo",
-    .description = "Query repositories.",
-    .argument = "<query>",
-    .type = OPT_QUERY,
-  },
-  // query db
-  {
-    .short_command = "qd",
-    .long_command = "query-db",
-    .description = "Query the local database.",
-    .argument = "<query>",
-    .type = OPT_QUERY,
-  },
-  // -------------------------------
-  // sentinel
-  {0},
-  // -------------------------------
+  optiontype_t type;
+
+  union {
+    domain_t domain;
+    task_t task;
+    cmd_t command;
+  } value;
+} option_t;
+
+static const option_t options[] = {
+    // Global
+    {
+        .short_command = "v",
+        .long_command = "version",
+        .description = "Display version information and exit.",
+        .type = optiontype_global,
+        .value.command = cmd_version,
+    },
+    {
+        .short_command = "h",
+        .long_command = "help",
+        .argument = "[context]",
+        .description = "Display help message and exit.",
+        .type = optiontype_global,
+        .value.command = cmd_help,
+    },
+
+    // Domains
+    {
+        .short_command = "G",
+        .long_command = "group",
+        .description = "Select package group operations.",
+        .type = optiontype_domain,
+        .value.domain = domain_group,
+    },
+    {
+        .short_command = "R",
+        .long_command = "repo",
+        .description = "Select repository operations.",
+        .type = optiontype_domain,
+        .value.domain = domain_repo,
+    },
+
+    // Tasks
+    {
+        .short_command = "l",
+        .long_command = "list",
+        .description = "List entries.",
+        .type = optiontype_task,
+        .value.task = task_list,
+    },
+    {
+        .short_command = "s",
+        .long_command = "show",
+        .argument = "<name...>",
+        .description = "Display entry information.",
+        .type = optiontype_task,
+        .value.task = task_show,
+    },
+    {
+        .short_command = "i",
+        .long_command = "install",
+        .argument = "<name...>",
+        .description = "Install entries.",
+        .type = optiontype_task,
+        .value.task = task_install,
+    },
+    {
+        .short_command = "r",
+        .long_command = "remove",
+        .argument = "<name...>",
+        .description = "Remove entries.",
+        .type = optiontype_task,
+        .value.task = task_remove,
+    },
+    {
+        .short_command = "u",
+        .long_command = "upgrade",
+        .argument = "[name...]",
+        .description = "Upgrade installed entries.",
+        .type = optiontype_task,
+        .value.task = task_upgrade,
+    },
+    {
+        .short_command = "c",
+        .long_command = "check",
+        .argument = "<name...>",
+        .description = "Check entries.",
+        .type = optiontype_task,
+        .value.task = task_check,
+    },
+
+    // Query
+    {
+        .short_command = "q",
+        .long_command = "query",
+        .argument = "<query>",
+        .description = "Execute a SyQL query.",
+        .type = optiontype_query,
+        .value.command = cmd_query,
+    },
+
+    // Local Database
+    {
+        .long_command = "db-check",
+        .description = "Check the local database for consistency.",
+        .type = optiontype_database,
+        .value.command = cmd_db_check,
+    },
+    {
+        .long_command = "db-rebuild",
+        .description = "Rebuild the local database indexes.",
+        .type = optiontype_database,
+        .value.command = cmd_db_rebuild,
+    },
+    {0},
 };
 
-static const char* opt_type_name(option_type type) {
+static const char* optiontype_name(optiontype_t type) {
   switch(type) {
-  case OPT_NONE:
-    return "";
-  case OPT_GENERAL:
-    return "General";
-  case OPT_PACKAGE:
-    return "Packages";
-  case OPT_GROUP:
-    return "Groups";
-  case OPT_REPOSITORY:
-    return "Repositories";
-  case OPT_LOCALDB:
-      return "Local Database";
-  case OPT_QUERY:
-    return "Query";
+    case optiontype_global: return "General";
+    case optiontype_domain: return "Domains";
+    case optiontype_task: return "Operations";
+    case optiontype_query: return "Query";
+    case optiontype_database: return "Database";
+    case optiontype_invalid: return NULL;
   }
-  return "";
+
+  return NULL;
 }
 
-static void print_option(const option* opt) {
+static void print_option(const option_t* opt) {
   char command[64];
 
-  snprintf(command, sizeof(command),
-    "-%s, --%s",
-    opt->short_command,
-    opt->long_command);
+  if(opt->short_command) {
+    snprintf(command, sizeof(command), "-%s, --%s", opt->short_command, opt->long_command);
+  } else {
+    snprintf(command, sizeof(command), "--%s", opt->long_command);
+  }
 
-  printf("  %-28s %-18s %s\n",
-    command,
-    opt->argument ? opt->argument : "",
-    opt->description);
+  printf("  %-28s %-18s %s\n", command, opt->argument ? opt->argument : "", opt->description);
+}
+
+static void print_version(void) { // clang-format off
+  #define RESET "\033[0m"
+  #define BOLD  "\033[1m"
+
+  #ifdef DBG
+    #define COLOR  "\033[33m"
+    #define BUILDPREFIX  "dbg."
+  #else
+    #define COLOR "\033[36m"
+    #define BUILDPREFIX  ""
+  #endif
+
+  #define DIM   "\033[2m"
+    printf(
+      BOLD COLOR
+        " 0000  0   0   000    " RESET "System Packages (SyP)\n" BOLD COLOR
+        "0      0   0  0   0   " RESET "\n" BOLD COLOR
+        "00000   0 0   0 00    " RESET "\n" BOLD COLOR
+        "    0    0    0       " RESET "Version  : %s\n" BOLD COLOR
+        "0000     0    0       " RESET "Build    : " BUILDPREFIX "%s\n" BOLD COLOR
+      DIM
+        "ooooo    o    o       " RESET "Help     : syp -h\n"
+      ,
+      SYP_VERSION, cstr_starts_with(SYP_BUILD_HASH, "local") ? "local" : SYP_BUILD_HASH
+    );
+  #undef RESET
+  #undef BOLD
+  #undef COLOR
+  #undef DIM
+  // clang-format on
 }
 
 static void print_help(void) {
-  printf("Usage: syp <command> [argument...]\n");
+  printf("Usage: syp [domain] <operation> [arguments...]\n");
+  optiontype_t current = optiontype_invalid;
 
-  option_type current_type = OPT_NONE;
+  for(const option_t* opt = options; opt->long_command; ++opt) {
+    if(opt->type != current) {
+      current = opt->type;
 
-  for(const option* curr = options; curr->short_command; ++curr) {
-    if(curr->type != current_type) {
-      current_type = curr->type;
-
-      const char* name = opt_type_name(current_type);
-      if(name) printf("\n%s:\n", name);
+      const char* name = optiontype_name(current);
+      if(name) { printf("\n%s:\n", name); }
     }
-    print_option(curr);
+
+    print_option(opt);
   }
-  puts("");
 }
 
 err_t cli(i32 argc, cstr* argv, arg_t* args) {
-  if(argc < 2) {
-    print_help();
-    return err_args;
-  }
-
-  for(i32 i = 1; i < argc; ++i) {
-    cstr arg = argv[i];
-    if(cstr_equals(arg, "-v") || cstr_equals(arg, "--version")) {
-      args->version = true;
-      printf("syp %s (%s %s)\n", SYP_VERSION, SYP_BUILD_HASH, SYP_BUILD_DATE);
-      return err_nil;
-    }
-    if(cstr_equals(arg, "-h") || cstr_equals(arg, "--help")) {
+  for (i32 i = 1; i < argc; i++) {
+    cstr current = argv[i];
+    if(cstr_if_any(current, (cstr[]){"-h","--help", NULL}, cstr_equals)){
       args->help = true;
+      // puts("");
       print_help();
+      puts("");
       return err_nil;
     }
-    if(cstr_equals(arg, "-l") || cstr_equals(arg, "--list")) {
-      args->list = true;
-      print_help();
+    if(cstr_if_any(current, (cstr[]){"-v","--version", NULL}, cstr_equals)){
+      args->version = true;
+      puts("");
+      print_version();
+      puts("");
       return err_nil;
     }
   }
