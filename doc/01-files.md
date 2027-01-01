@@ -1,3 +1,4 @@
-.syp     : Individual Package Record files at ?/*
-.sypgrp  : Group Definition files at ?/grp/*
-.sypidx  : DB Index files at ?/idx/*
+.syp     : [io] Individual Package Record files at ?/*
+.sypgrp  : [io] Group Definition files at ?/grp/*
+.sypidx  : [io] DB Index files at ?/idx/*
+.syql    : [i_] SystemQueryLanguage file at *

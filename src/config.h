@@ -4,10 +4,10 @@
 // clang-format off
 
 #ifdef DBG
-  #define SYP_BASEDIR "./0"
+  #define SYP_BASEDIR "./tmp"
 #else
-  #define SYP_BASEDIR "./1"
-  // TODO:TEST "" instead of "./1"
+  #define SYP_BASEDIR "./0"
+  // TODO:TEST "" instead of "./0"
 #endif
 
 #define USRDIR         SYP_BASEDIR "/usr"
